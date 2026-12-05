@@ -66,4 +66,31 @@ class VmsApplicationTests {
         // 未登录访问接口返回 401
         mvc.perform(get("/api/vehicles")).andExpect(status().isUnauthorized());
     }
+
+    /** 登录后每个菜单页面都要能渲染出来，每个列表接口都要正常返回。 */
+    @Test
+    void adminCanOpenEveryPageAndList() throws Exception {
+        MockHttpSession session = login("admin", "admin123");
+
+        for (String page : new String[] {"/main", "/home", "/vehicle", "/violation", "/role", "/admin-user", "/log", "/setting"}) {
+            mvc.perform(get(page).session(session)).andExpect(status().isOk());
+        }
+        for (String api : new String[] {"/api/vehicles", "/api/violations", "/api/roles", "/api/admin-users", "/api/logs"}) {
+            mvc.perform(get(api).session(session)).andExpect(jsonPath("$.code").value(0));
+        }
+        mvc.perform(get("/api/roles/menus/all").session(session)).andExpect(jsonPath("$.code").value(0));
+    }
+
+    private MockHttpSession login(String username, String password) throws Exception {
+        MvcResult captcha = mvc.perform(get("/captcha")).andReturn();
+        String code = (String) captcha.getRequest().getSession().getAttribute("captcha");
+        String body = objectMapper.writeValueAsString(
+                java.util.Map.of("username", username, "password", password, "captcha", code));
+        MvcResult login = mvc.perform(post("/api/login").session((MockHttpSession) captcha.getRequest().getSession())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        // 登录成功后服务端换了新会话，后续请求要带上新的
+        return (MockHttpSession) login.getRequest().getSession(false);
+    }
 }
