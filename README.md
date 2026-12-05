@@ -1,4 +1,4 @@
-# vms — 车辆违章信息管理系统
+# vehicle-violation-management — 车辆违章信息管理系统
 
 > 这是我 **2019 年 12 月《交通信息技术应用》课程设计**《车辆违章信息管理系统设计》的重写版。
 > 面向超限超载治理：登记车辆信息和违章记录，按车牌查询，统计罚款，导入导出 Excel，按角色分配菜单权限，记录操作日志。
@@ -35,7 +35,7 @@
 ```bash
 mvn spring-boot:run
 # 打包
-mvn clean package && java -jar target/vms-2.0.0.jar
+mvn clean package && java -jar target/vehicle-violation-management-2.0.0.jar
 # 测试
 mvn test
 ```
@@ -56,7 +56,7 @@ mvn test
 ```bash
 export VMS_DB_USER=vms VMS_DB_PASSWORD='你的密码'
 export VMS_DB_URL='jdbc:mysql://localhost:3306/vms?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai'
-java -jar target/vms-2.0.0.jar --spring.profiles.active=mysql
+java -jar target/vehicle-violation-management-2.0.0.jar --spring.profiles.active=mysql
 ```
 
 数据库密码只从环境变量读取，不写进仓库。

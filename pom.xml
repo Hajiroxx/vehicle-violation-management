@@ -12,9 +12,9 @@
   </parent>
 
   <groupId>xhu.luy</groupId>
-  <artifactId>vms</artifactId>
+  <artifactId>vehicle-violation-management</artifactId>
   <version>2.0.0</version>
-  <name>vms</name>
+  <name>vehicle-violation-management</name>
   <description>车辆违章信息管理系统（交通信息技术应用课程设计）</description>
 
   <properties>

@@ -6,7 +6,7 @@ server:
 
 spring:
   application:
-    name: vms
+    name: vehicle-violation-management
   # 默认使用内存数据库 H2（MySQL 兼容模式），克隆后即可运行。
   # 连接 MySQL 请用 --spring.profiles.active=mysql，见 application-mysql.yml。
   datasource:
