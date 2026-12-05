@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('首页')}"></head>
+<body class="vms-page">
+
+<div class="vms-cards">
+  <div class="vms-card"><div class="label">车辆信息（条）</div><div class="num" th:text="${stats.vehicleCount}">0</div></div>
+  <div class="vms-card"><div class="label">其中超限超载</div><div class="num warn" th:text="${stats.overloadedCount}">0</div></div>
+  <div class="vms-card"><div class="label">违章记录（条）</div><div class="num" th:text="${stats.violationCount}">0</div></div>
+  <div class="vms-card"><div class="label">待处理违章</div><div class="num warn" th:text="${stats.pendingCount}">0</div></div>
+  <div class="vms-card"><div class="label">本月罚款合计（元）</div><div class="num" th:text="${stats.monthFine}">0</div></div>
+</div>
+
+<div class="vms-panel">
+  <h3>近 6 个月违章数量</h3>
+  <div class="vms-bars">
+    <div class="bar-row" th:each="item : ${stats.monthly}">
+      <span class="bar-label" th:text="${item.label}">1月</span>
+      <span class="bar-track"><span class="bar" th:style="'display:block;width:' + ${item.percent} + '%'"></span></span>
+      <span class="bar-value" th:text="${item.count} + ' 条'">0 条</span>
+    </div>
+  </div>
+</div>
+
+<div class="vms-panel">
+  <h3>最新违章记录</h3>
+  <table class="vms-table" th:if="${!stats.recent.isEmpty()}">
+    <thead><tr><th>车牌号</th><th>违章日期</th><th>违章地点</th><th>违章类型</th><th>罚款（元）</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr th:each="v : ${stats.recent}">
+        <td th:text="${v.plateNo}">车牌</td>
+        <td th:text="${v.violationDate}">日期</td>
+        <td th:text="${v.location}">地点</td>
+        <td th:text="${v.violationType}">类型</td>
+        <td th:text="${v.totalFine}">0</td>
+        <td th:text="${v.status != null and v.status == 1 ? '已处理' : '未处理'}">未处理</td>
+      </tr>
+    </tbody>
+  </table>
+  <p th:if="${stats.recent.isEmpty()}" style="color:#888;font-size:13px;margin:0">近 6 个月没有违章记录。</p>
+</div>
+
+<div class="vms-panel">
+  <h3>系统介绍</h3>
+  <p style="margin:0;font-size:13px;line-height:1.9;color:#666">
+    本系统用于车辆违章（超限超载）信息的登记、查询、统计和处罚管理，支持 Excel 导入导出、角色权限分配和操作日志。<br>
+    开发环境：Java 17、Spring Boot 3、MyBatis、MySQL 8、Thymeleaf、Layui。手机浏览器也可直接录入车辆信息。
+  </p>
+</div>
+
+</body>
+</html>

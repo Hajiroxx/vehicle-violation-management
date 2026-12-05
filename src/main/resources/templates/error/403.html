@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('没有权限')}"></head>
+<body class="vms-error">
+  <h2>403</h2>
+  <p>你的角色没有访问该页面的权限。如需开通，请联系超级管理员在「角色管理 → 分配权限」中调整。</p>
+  <p><a class="layui-btn" href="/main">返回主页</a></p>
+</body>
+</html>

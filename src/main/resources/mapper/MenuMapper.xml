@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="xhu.luy.vms.system.mapper.MenuMapper">
+
+  <select id="selectAll" resultType="xhu.luy.vms.system.entity.Menu">
+    SELECT id, parent_id, name, url, icon, perm_key, sort_order FROM menu ORDER BY sort_order, id
+  </select>
+
+  <select id="selectMenuIds" resultType="long">
+    SELECT menu_id FROM role_menu WHERE role_id = #{roleId}
+  </select>
+
+  <select id="countByRoleAndKey" resultType="long">
+    SELECT COUNT(*)
+    FROM role_menu rm JOIN menu m ON m.id = rm.menu_id
+    WHERE rm.role_id = #{roleId} AND m.perm_key = #{permKey}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO menu (parent_id, name, url, icon, perm_key, sort_order)
+    VALUES (#{parentId}, #{name}, #{url}, #{icon}, #{permKey}, #{sortOrder})
+  </insert>
+
+  <insert id="insertRoleMenu">
+    INSERT INTO role_menu (role_id, menu_id) VALUES (#{roleId}, #{menuId})
+  </insert>
+
+  <delete id="deleteRoleMenu">
+    DELETE FROM role_menu WHERE role_id = #{roleId}
+  </delete>
+
+</mapper>

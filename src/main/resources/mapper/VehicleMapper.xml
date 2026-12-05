@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="xhu.luy.vms.business.mapper.VehicleMapper">
+
+  <sql id="columns">
+    id, plate_no, record_date, detain_address, driver, carrying_in_law, carrying_reality,
+    deduction, fine_by_police, fine_by_tm, starting_point, destination, remark,
+    created_by, created_at, updated_at
+  </sql>
+
+  <sql id="condition">
+    <where>
+      <if test="plateNo != null and plateNo != ''">AND plate_no LIKE CONCAT('%', #{plateNo}, '%')</if>
+      <if test="driver != null and driver != ''">AND driver LIKE CONCAT('%', #{driver}, '%')</if>
+    </where>
+  </sql>
+
+  <!-- 分页由 PageHelper 在查询前拦截，自动补 LIMIT 和 COUNT -->
+  <select id="selectList" resultType="xhu.luy.vms.business.entity.Vehicle">
+    SELECT <include refid="columns"/> FROM vehicle
+    <include refid="condition"/>
+    ORDER BY id DESC
+  </select>
+
+  <select id="selectById" resultType="xhu.luy.vms.business.entity.Vehicle">
+    SELECT <include refid="columns"/> FROM vehicle WHERE id = #{id}
+  </select>
+
+  <select id="selectByPlateNo" resultType="xhu.luy.vms.business.entity.Vehicle">
+    SELECT <include refid="columns"/> FROM vehicle WHERE plate_no = #{plateNo} ORDER BY id DESC
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO vehicle (plate_no, record_date, detain_address, driver, carrying_in_law, carrying_reality,
+      deduction, fine_by_police, fine_by_tm, starting_point, destination, remark, created_by, created_at)
+    VALUES (#{plateNo}, #{recordDate}, #{detainAddress}, #{driver}, #{carryingInLaw}, #{carryingReality},
+      #{deduction}, #{fineByPolice}, #{fineByTm}, #{startingPoint}, #{destination}, #{remark}, #{createdBy}, #{createdAt})
+  </insert>
+
+  <update id="update">
+    UPDATE vehicle
+    SET plate_no = #{plateNo},
+        record_date = #{recordDate},
+        detain_address = #{detainAddress},
+        driver = #{driver},
+        carrying_in_law = #{carryingInLaw},
+        carrying_reality = #{carryingReality},
+        deduction = #{deduction},
+        fine_by_police = #{fineByPolice},
+        fine_by_tm = #{fineByTm},
+        starting_point = #{startingPoint},
+        destination = #{destination},
+        remark = #{remark},
+        updated_at = #{updatedAt}
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteByIds">
+    DELETE FROM vehicle WHERE id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </delete>
+
+  <select id="countAll" resultType="long">
+    SELECT COUNT(*) FROM vehicle
+  </select>
+
+  <select id="countOverloaded" resultType="long">
+    SELECT COUNT(*) FROM vehicle WHERE carrying_reality > carrying_in_law
+  </select>
+
+</mapper>

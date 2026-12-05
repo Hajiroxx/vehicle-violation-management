@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('角色管理')}"></head>
+<body class="vms-page">
+
+<table id="list" lay-filter="list"></table>
+
+<script type="text/html" id="toolbar">
+  <div class="layui-btn-container">
+    <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i>添加</button>
+  </div>
+</script>
+
+<script type="text/html" id="rowbar">
+  <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+  <a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="perm">分配权限</a>
+  <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<script type="text/html" id="form-tpl">
+  <form class="vms-form" onsubmit="return false">
+    <input type="hidden" name="id">
+    <input type="hidden" name="code">
+    <div class="row"><label class="req">角色名称</label><div class="ctl"><input name="name" class="layui-input" data-required placeholder="如 信息录入员" maxlength="20"></div></div>
+    <div class="row"><label>角色编码</label><div class="ctl"><input name="codeInput" class="layui-input" placeholder="小写字母、数字、下划线，如 clerk" maxlength="30"></div></div>
+    <div class="row"><label>备注</label><div class="ctl"><textarea name="remark" class="layui-input" maxlength="60"></textarea></div></div>
+    <div class="row"><label></label><div class="ctl actions">
+      <button type="button" class="layui-btn vms-submit">立即提交</button>
+      <button type="button" class="layui-btn layui-btn-primary vms-cancel">取消</button>
+    </div></div>
+  </form>
+</script>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  layui.use(['table', 'layer'], function (table, layer) {
+    table.render({
+      elem: '#list',
+      id: 'list',
+      url: '/api/roles',
+      page: false,
+      limit: 200,
+      toolbar: '#toolbar',
+      defaultToolbar: ['filter'],
+      // /api/roles 返回的是普通列表（Result.data），这里补上 count 给表格用
+      parseData: function (res) { return { code: res.code, msg: res.msg, count: res.data.length, data: res.data }; },
+      cols: [[
+        { field: 'id', title: 'ID', width: 70 },
+        { field: 'name', title: '角色名称', width: 180 },
+        { field: 'code', title: '角色编码', width: 160 },
+        { field: 'remark', title: '备注', minWidth: 220 },
+        { title: '操作', fixed: 'right', width: 230, toolbar: '#rowbar' }
+      ]]
+    });
+
+    table.on('toolbar(list)', function (obj) {
+      if (obj.event === 'add') openForm(null);
+    });
+
+    function openForm(row) {
+      VMS.openForm(layer, {
+        title: row ? '编辑角色' : '添加角色',
+        values: row ? Object.assign({}, row, { codeInput: row.code }) : null,
+        width: '520px',
+        afterOpen: function (root) {
+          if (row) root.querySelector('[name=codeInput]').disabled = true;
+        },
+        onSubmit: function (f) {
+          var body = { name: f.name, code: f.codeInput, remark: f.remark };
+          var id = VMS.num(f.id);
+          return VMS.req(id ? '/api/roles/' + id : '/api/roles', { method: id ? 'PUT' : 'POST', body: body })
+            .then(function () { layer.msg('保存成功', { icon: 1, time: 1200 }); table.reload('list'); });
+        }
+      });
+    }
+
+    // 分配权限：列出全部菜单，勾选后保存
+    function openPerm(row) {
+      Promise.all([VMS.req('/api/roles/menus/all'), VMS.req('/api/roles/' + row.id)]).then(function (results) {
+        var menus = results[0].data;
+        var owned = results[1].data.menuIds;
+        if (row.code === 'super_admin') {
+          layer.alert('超级管理员拥有全部菜单权限，不需要分配。', { icon: 0 });
+          return;
+        }
+        var html = '<div class="vms-perms"><div class="vms-tip">勾选该角色登录后能看到的菜单。保存后立即生效。</div>';
+        menus.forEach(function (menu) {
+          var checked = owned.indexOf(menu.id) >= 0 ? ' checked' : '';
+          var cls = menu.parentId === 0 ? '' : ' class="child"';
+          html += '<label' + cls + '><input type="checkbox" value="' + menu.id + '"' + checked + '> ' + menu.name + '</label>';
+        });
+        html += '</div>';
+        layer.open({
+          type: 1,
+          title: '分配权限 - ' + row.name,
+          area: ['360px', 'auto'],
+          maxmin: true,
+          content: html,
+          btn: ['保存', '取消'],
+          yes: function (index, layero) {
+            var ids = Array.prototype.map.call(layero[0].querySelectorAll('input:checked'), function (el) {
+              return Number(el.value);
+            });
+            VMS.req('/api/roles/' + row.id + '/menus', { method: 'PUT', body: ids }).then(function () {
+              layer.close(index);
+              layer.msg('权限已保存', { icon: 1, time: 1200 });
+            }).catch(function (e) { layer.msg(e.message, { icon: 2 }); });
+          }
+        });
+      }).catch(function (e) { layer.msg(e.message, { icon: 2 }); });
+    }
+
+    table.on('tool(list)', function (obj) {
+      if (obj.event === 'edit') {
+        openForm(obj.data);
+      } else if (obj.event === 'perm') {
+        openPerm(obj.data);
+      } else if (obj.event === 'del') {
+        VMS.confirm(layer, '确定删除角色 <b>' + obj.data.name + '</b> 吗？', function () {
+          return VMS.req('/api/roles/' + obj.data.id, { method: 'DELETE' })
+            .then(function () { layer.msg('已删除', { icon: 1, time: 1200 }); table.reload('list'); });
+        });
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+target/
+*.class
+*.log
+*.zip
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+*.db
+*.mv.db
+*.trace.db
+uploads/

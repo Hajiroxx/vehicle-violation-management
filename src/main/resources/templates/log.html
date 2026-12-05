@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('系统日志')}"></head>
+<body class="vms-page">
+
+<div class="vms-toolbar">
+  <input id="q-user" class="layui-input" placeholder="操作人" autocomplete="off">
+  <input id="q-op" class="layui-input" placeholder="操作" autocomplete="off">
+  <input id="q-begin" class="layui-input" placeholder="开始日期" autocomplete="off">
+  <input id="q-end" class="layui-input" placeholder="结束日期" autocomplete="off">
+  <button id="btn-search" class="layui-btn"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+</div>
+
+<table id="list" lay-filter="list"></table>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  layui.use(['table', 'laydate'], function (table, laydate) {
+    function result(row) {
+      return row.success === 1 ? '<span class="layui-badge layui-bg-green">成功</span>' : '<span class="layui-badge">失败</span>';
+    }
+    function brief(row) {
+      var text = row.params || '';
+      return '<div title="' + text.replace(/"/g, '&quot;') + '">' + (text.length > 60 ? text.substring(0, 60) + '…' : text) + '</div>';
+    }
+
+    table.render({
+      elem: '#list',
+      id: 'list',
+      url: '/api/logs',
+      page: true,
+      limit: 20,
+      cols: [[
+        { field: 'createdAt', title: '时间', width: 170 },
+        { field: 'username', title: '操作人', width: 120 },
+        { field: 'operation', title: '操作', width: 150 },
+        { title: '结果', width: 80, templet: result },
+        { field: 'method', title: '方法', width: 180 },
+        { title: '参数', minWidth: 260, templet: brief },
+        { field: 'ip', title: 'IP', width: 130 },
+        { field: 'durationMs', title: '耗时(ms)', width: 95, align: 'right' }
+      ]]
+    });
+
+    var qUser = document.getElementById('q-user');
+    var qOp = document.getElementById('q-op');
+    var qBegin = document.getElementById('q-begin');
+    var qEnd = document.getElementById('q-end');
+    laydate.render({ elem: '#q-begin', type: 'date' });
+    laydate.render({ elem: '#q-end', type: 'date' });
+    function reload() {
+      table.reload('list', {
+        where: { username: qUser.value.trim(), operation: qOp.value.trim(), begin: qBegin.value, end: qEnd.value },
+        page: { curr: 1 }
+      });
+    }
+    document.getElementById('btn-search').addEventListener('click', reload);
+    VMS.enter([qUser, qOp], reload);
+  });
+</script>
+</body>
+</html>

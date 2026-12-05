@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('主页')}"></head>
+<body class="layui-layout-body" th:attr="data-user-name=${user.realName != null and !user.realName.isEmpty() ? user.realName : user.username}">
+<div class="layui-layout layui-layout-admin">
+  <div class="layui-header">
+    <div class="layui-logo layui-hide-xs">车辆违章信息管理系统</div>
+    <ul class="layui-nav layui-layout-right">
+      <li class="layui-nav-item layui-hide-xs" th:title="${user.roleName}">
+        <a href="javascript:;"><i class="layui-icon layui-icon-username"></i>
+          <span th:text="${user.realName} ?: ${user.username}">用户</span>
+          <span class="vms-role" th:text="'（' + ${user.roleName} + '）'">（角色）</span>
+        </a>
+      </li>
+      <li class="layui-nav-item">
+        <a href="javascript:;"><i class="layui-icon layui-icon-down"></i></a>
+        <dl class="layui-nav-child">
+          <dd><a href="javascript:;" data-menu="/setting">系统设置</a></dd>
+          <dd><a href="/logout">退出登录</a></dd>
+        </dl>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 侧边栏菜单：按当前角色的权限生成 -->
+  <div class="layui-side">
+    <div class="layui-side-scroll">
+      <ul class="layui-nav layui-nav-tree" lay-filter="side" id="side">
+        <th:block th:each="menu : ${menus}">
+          <li th:if="${menu.group}" class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon" th:classappend="${menu.icon}"></i><cite th:text="${menu.name}">菜单组</cite></a>
+            <dl class="layui-nav-child">
+              <dd th:each="child : ${menu.children}">
+                <a th:href="${child.url}" data-menu="${child.url}" th:text="${child.name}">子菜单</a>
+              </dd>
+            </dl>
+          </li>
+          <li th:unless="${menu.group}" class="layui-nav-item">
+            <a th:href="${menu.url}" data-menu="${menu.url}"><i class="layui-icon" th:classappend="${menu.icon}"></i><cite th:text="${menu.name}">菜单</cite></a>
+          </li>
+        </th:block>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 内容区：各功能页在 iframe 中打开 -->
+  <div class="layui-body">
+    <iframe id="content" name="content" src="/home" title="内容区"></iframe>
+  </div>
+</div>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  layui.use(['element', 'layer'], function () {
+    var layer = layui.layer;
+    var frame = document.getElementById('content');
+    var name = document.body.getAttribute('data-user-name');
+
+    // 点击侧边栏菜单：在内容区打开，并高亮当前菜单
+    Array.prototype.forEach.call(document.querySelectorAll('a[data-menu]'), function (link) {
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        frame.src = link.getAttribute('data-menu');
+        Array.prototype.forEach.call(document.querySelectorAll('#side a.vms-active'), function (a) { a.classList.remove('vms-active'); });
+        link.classList.add('vms-active');
+      });
+    });
+    document.querySelector('#side a[data-menu="/home"]').classList.add('vms-active');
+
+    // 登录后的欢迎通知，通知里的时间与系统时间同步（说明书 3.2 节）
+    if (new URLSearchParams(window.location.search).get('welcome') === '1') {
+      var timer;
+      layer.open({
+        type: 1,
+        title: '欢迎',
+        area: ['340px', 'auto'],
+        shadeClose: true,
+        btn: ['进入系统'],
+        content: '<div style="padding:18px 26px;line-height:1.9;">欢迎你，<b>' + name + '</b><br>当前时间：<span id="welcome-clock"></span></div>',
+        success: function (layero) {
+          var clock = layero[0].querySelector('#welcome-clock');
+          var two = function (n) { return n < 10 ? '0' + n : n; };
+          var show = function () {
+            var d = new Date();
+            clock.textContent = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
+          };
+          show();
+          timer = window.setInterval(show, 1000);
+        },
+        end: function () { window.clearInterval(timer); }
+      });
+      history.replaceState(null, '', '/main');
+    }
+  });
+</script>
+</body>
+</html>

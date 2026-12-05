@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('登录')}"></head>
+<body class="vms-login">
+<canvas id="bg-canvas"></canvas>
+
+<div class="vms-login-box">
+  <h2 class="vms-login-title">车辆违章信息管理系统</h2>
+  <p class="vms-login-sub">超限超载治理 · 违章登记 · 权限管理</p>
+
+  <!-- admin 还在用初始密码时提示；修改后不再显示 -->
+  <div class="vms-hint" th:if="${defaultHint}">
+    初始管理员账号：<b>admin</b>，密码：<b>admin123</b>。首次登录后请在「系统设置」中修改密码。
+  </div>
+
+  <form id="login-form" onsubmit="return false">
+    <div class="layui-form-item">
+      <div class="layui-input-wrap">
+        <div class="layui-input-prefix"><i class="layui-icon layui-icon-username"></i></div>
+        <input type="text" name="username" id="username" class="layui-input" placeholder="账号" autocomplete="username">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="layui-input-wrap">
+        <div class="layui-input-prefix"><i class="layui-icon layui-icon-password"></i></div>
+        <input type="password" name="password" id="password" class="layui-input" placeholder="密码" autocomplete="current-password">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="vms-captcha-row">
+        <input type="text" name="captcha" id="captcha-input" class="layui-input" placeholder="验证码" autocomplete="off" maxlength="4">
+        <img id="captcha" class="vms-captcha" src="/captcha" alt="验证码" title="看不清？点击刷新">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <button type="button" id="btn-login" class="layui-btn layui-btn-fluid">登 录</button>
+    </div>
+  </form>
+</div>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  (function () {
+    // 登录页背景：Canvas 动态线条（说明书 3.2 节「替换背景为 Canvas 动画」）
+    var canvas = document.getElementById('bg-canvas');
+    var ctx = canvas.getContext('2d');
+    var points = [];
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+    var count = Math.min(90, Math.floor(window.innerWidth / 12));
+    for (var i = 0; i < count; i++) {
+      points.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 });
+    }
+    (function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      points.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > canvas.width) p.vx = -p.vx;
+        if (p.y < 0 || p.y > canvas.height) p.vy = -p.vy;
+      });
+      for (var a = 0; a < points.length; a++) {
+        for (var b = a + 1; b < points.length; b++) {
+          var dx = points[a].x - points[b].x, dy = points[a].y - points[b].y, dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 130) {
+            ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 * (1 - dist / 130)).toFixed(3) + ')';
+            ctx.beginPath(); ctx.moveTo(points[a].x, points[a].y); ctx.lineTo(points[b].x, points[b].y); ctx.stroke();
+          }
+        }
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      points.forEach(function (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill(); });
+      window.requestAnimationFrame(tick);
+    })();
+  })();
+
+  layui.use(['layer'], function (layer) {
+    var captcha = document.getElementById('captcha');
+    captcha.addEventListener('click', function () { captcha.src = '/captcha?t=' + Date.now(); });
+
+    function refreshCaptcha() { captcha.src = '/captcha?t=' + Date.now(); document.getElementById('captcha-input').value = ''; }
+
+    document.getElementById('btn-login').addEventListener('click', function () {
+      var username = document.getElementById('username').value.trim();
+      var password = document.getElementById('password').value;
+      var code = document.getElementById('captcha-input').value.trim();
+      if (!username || !password) { layer.msg('请输入账号和密码', { icon: 2 }); return; }
+      if (!code) { layer.msg('请输入验证码', { icon: 2 }); return; }
+      var button = this;
+      button.disabled = true;
+      VMS.req('/api/login', { method: 'POST', body: { username: username, password: password, captcha: code } })
+        .then(function () { window.location.href = '/main?welcome=1'; })
+        .catch(function (e) { button.disabled = false; layer.msg(e.message, { icon: 2, time: 2500 }); refreshCaptcha(); });
+    });
+
+    VMS.enter([document.getElementById('username'), document.getElementById('password'), document.getElementById('captcha-input')],
+      function () { document.getElementById('btn-login').click(); });
+  });
+</script>
+</body>
+</html>

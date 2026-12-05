@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="xhu.luy.vms.business.mapper.ViolationMapper">
+
+  <sql id="columns">
+    id, plate_no, vehicle_id, violation_date, location, violation_type, deduction, fine_by_police, fine_by_tm,
+    status, officer, remark, created_by, created_at, updated_at
+  </sql>
+
+  <sql id="condition">
+    <where>
+      <if test="plateNo != null and plateNo != ''">AND plate_no LIKE CONCAT('%', #{plateNo}, '%')</if>
+      <if test="status != null">AND status = #{status}</if>
+      <if test="begin != null">AND violation_date &gt;= #{begin}</if>
+      <if test="end != null">AND violation_date &lt;= #{end}</if>
+    </where>
+  </sql>
+
+  <select id="selectList" resultType="xhu.luy.vms.business.entity.Violation">
+    SELECT <include refid="columns"/> FROM violation
+    <include refid="condition"/>
+    ORDER BY id DESC
+  </select>
+
+  <select id="selectById" resultType="xhu.luy.vms.business.entity.Violation">
+    SELECT <include refid="columns"/> FROM violation WHERE id = #{id}
+  </select>
+
+  <select id="selectSince" resultType="xhu.luy.vms.business.entity.Violation">
+    SELECT id, plate_no, violation_date, location, violation_type, fine_by_police, fine_by_tm, status, officer
+    FROM violation
+    WHERE violation_date &gt;= #{since}
+    ORDER BY id DESC
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO violation (plate_no, vehicle_id, violation_date, location, violation_type, deduction,
+      fine_by_police, fine_by_tm, status, officer, remark, created_by, created_at)
+    VALUES (#{plateNo}, #{vehicleId}, #{violationDate}, #{location}, #{violationType}, #{deduction},
+      #{fineByPolice}, #{fineByTm}, #{status}, #{officer}, #{remark}, #{createdBy}, #{createdAt})
+  </insert>
+
+  <update id="update">
+    UPDATE violation
+    SET plate_no = #{plateNo},
+        vehicle_id = #{vehicleId},
+        violation_date = #{violationDate},
+        location = #{location},
+        violation_type = #{violationType},
+        deduction = #{deduction},
+        fine_by_police = #{fineByPolice},
+        fine_by_tm = #{fineByTm},
+        status = #{status},
+        officer = #{officer},
+        remark = #{remark},
+        updated_at = #{updatedAt}
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteByIds">
+    DELETE FROM violation WHERE id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </delete>
+
+  <select id="countAll" resultType="long">
+    SELECT COUNT(*) FROM violation
+  </select>
+
+  <select id="countByStatus" resultType="long">
+    SELECT COUNT(*) FROM violation WHERE status = #{status}
+  </select>
+
+</mapper>

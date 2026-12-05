@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('管理员')}"></head>
+<body class="vms-page">
+
+<div class="vms-toolbar">
+  <input id="q-keyword" class="layui-input" placeholder="账号或姓名" autocomplete="off">
+  <button id="btn-search" class="layui-btn"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+</div>
+
+<table id="list" lay-filter="list"></table>
+
+<script type="text/html" id="toolbar">
+  <div class="layui-btn-container">
+    <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i>添加</button>
+  </div>
+</script>
+
+<script type="text/html" id="rowbar">
+  <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+  <a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="pwd">重置密码</a>
+  <a class="layui-btn layui-btn-xs layui-btn-warm" lay-event="toggle">启用/停用</a>
+  <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<!-- 角色下拉框由服务端渲染；lay-ignore 让它保持原生 select，手机上更好用 -->
+<script type="text/html" id="form-tpl">
+  <form class="vms-form" onsubmit="return false">
+    <input type="hidden" name="id">
+    <div class="row"><label class="req">账号</label><div class="ctl"><input name="username" class="layui-input" data-required placeholder="字母、数字或下划线" maxlength="30" autocomplete="off"></div></div>
+    <div class="row"><label>姓名</label><div class="ctl"><input name="realName" class="layui-input" maxlength="20"></div></div>
+    <div class="row"><label class="req">角色</label><div class="ctl">
+      <select name="roleId" class="layui-input" data-required>
+        <option value="">请选择角色</option>
+        <option th:each="r : ${roles}" th:value="${r.id}" th:text="${r.name}">角色</option>
+      </select>
+    </div></div>
+    <div class="row"><label>密码</label><div class="ctl"><input name="password" class="layui-input" type="password" maxlength="40" placeholder="新建时留空则默认 123456"></div></div>
+    <div class="row"><label></label><div class="ctl actions">
+      <button type="button" class="layui-btn vms-submit">立即提交</button>
+      <button type="button" class="layui-btn layui-btn-primary vms-cancel">取消</button>
+    </div></div>
+  </form>
+</script>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  layui.use(['table', 'layer'], function (table, layer) {
+    function status(row) {
+      return row.enabled === 1 ? '<span class="layui-badge layui-bg-green">启用</span>' : '<span class="layui-badge">停用</span>';
+    }
+
+    table.render({
+      elem: '#list',
+      id: 'list',
+      url: '/api/admin-users',
+      page: true,
+      limit: 15,
+      toolbar: '#toolbar',
+      defaultToolbar: ['filter'],
+      cols: [[
+        { field: 'id', title: 'ID', width: 70 },
+        { field: 'username', title: '账号', width: 150 },
+        { field: 'realName', title: '姓名', width: 120 },
+        { field: 'roleName', title: '角色', width: 140 },
+        { title: '状态', width: 90, templet: status },
+        { field: 'createdAt', title: '创建时间', width: 170 },
+        { title: '操作', fixed: 'right', width: 290, toolbar: '#rowbar' }
+      ]]
+    });
+
+    var qKeyword = document.getElementById('q-keyword');
+    function reload() { table.reload('list', { where: { keyword: qKeyword.value.trim() }, page: { curr: 1 } }); }
+    document.getElementById('btn-search').addEventListener('click', reload);
+    VMS.enter([qKeyword], reload);
+
+    function openForm(row) {
+      VMS.openForm(layer, {
+        title: row ? '编辑管理员' : '添加管理员',
+        values: row ? { id: row.id, username: row.username, realName: row.realName, roleId: row.roleId } : null,
+        width: '520px',
+        afterOpen: function (root) {
+          // 编辑时账号不可改，密码留空表示不修改
+          if (row) {
+            root.querySelector('[name=username]').disabled = true;
+            root.querySelector('[name=password]').placeholder = '留空表示不修改密码';
+          }
+        },
+        onSubmit: function (f) {
+          var body = { username: f.username, realName: f.realName, roleId: VMS.num(f.roleId), password: f.password || null };
+          var id = VMS.num(f.id);
+          return VMS.req(id ? '/api/admin-users/' + id : '/api/admin-users', { method: id ? 'PUT' : 'POST', body: body })
+            .then(function () { layer.msg('保存成功', { icon: 1, time: 1200 }); table.reload('list'); });
+        }
+      });
+    }
+
+    table.on('toolbar(list)', function (obj) {
+      if (obj.event === 'add') openForm(null);
+    });
+
+    table.on('tool(list)', function (obj) {
+      var row = obj.data;
+      if (obj.event === 'edit') {
+        openForm(row);
+      } else if (obj.event === 'pwd') {
+        VMS.prompt(layer, {
+          title: '为 <b>' + row.username + '</b> 设置新密码（6 到 40 位）',
+          formType: 1,
+          placeholder: '新密码',
+          maxlength: 40,
+          onOk: function (value) {
+            return VMS.req('/api/admin-users/' + row.id + '/password', { method: 'POST', body: { password: value } })
+              .then(function () { layer.msg('密码已重置', { icon: 1, time: 1200 }); });
+          }
+        });
+      } else if (obj.event === 'toggle') {
+        var enable = row.enabled === 1 ? 0 : 1;
+        VMS.confirm(layer, '确定' + (enable ? '启用' : '停用') + '账号 <b>' + row.username + '</b> 吗？', function () {
+          return VMS.req('/api/admin-users/' + row.id + '/enabled?enabled=' + enable, { method: 'PUT' })
+            .then(function () { layer.msg('操作成功', { icon: 1, time: 1200 }); table.reload('list'); });
+        });
+      } else if (obj.event === 'del') {
+        VMS.confirm(layer, '确定删除账号 <b>' + row.username + '</b> 吗？', function () {
+          return VMS.req('/api/admin-users/' + row.id, { method: 'DELETE' })
+            .then(function () { layer.msg('已删除', { icon: 1, time: 1200 }); table.reload('list'); });
+        });
+      }
+    });
+  });
+</script>
+</body>
+</html>

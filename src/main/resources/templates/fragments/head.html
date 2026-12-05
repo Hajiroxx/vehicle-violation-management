@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- 公共 head：每个页面用 th:replace 引入 -->
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - 车辆违章信息管理系统'">车辆违章信息管理系统</title>
+  <link rel="stylesheet" href="/layui/css/layui.css">
+  <link rel="stylesheet" href="/css/vms.css">
+  <script src="/layui/layui.js"></script>
+</head>
+<body></body>
+</html>

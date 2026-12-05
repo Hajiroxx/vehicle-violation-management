@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="xhu.luy.vms.system.mapper.RoleMapper">
+
+  <select id="selectAll" resultType="xhu.luy.vms.system.entity.Role">
+    SELECT id, name, code, remark, created_at FROM role ORDER BY id
+  </select>
+
+  <select id="selectById" resultType="xhu.luy.vms.system.entity.Role">
+    SELECT id, name, code, remark, created_at FROM role WHERE id = #{id}
+  </select>
+
+  <select id="selectByCode" resultType="xhu.luy.vms.system.entity.Role">
+    SELECT id, name, code, remark, created_at FROM role WHERE code = #{code}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO role (name, code, remark, created_at)
+    VALUES (#{name}, #{code}, #{remark}, #{createdAt})
+  </insert>
+
+  <update id="update">
+    UPDATE role SET name = #{name}, remark = #{remark} WHERE id = #{id}
+  </update>
+
+  <delete id="deleteById">
+    DELETE FROM role WHERE id = #{id}
+  </delete>
+
+  <select id="countAll" resultType="long">
+    SELECT COUNT(*) FROM role
+  </select>
+
+</mapper>

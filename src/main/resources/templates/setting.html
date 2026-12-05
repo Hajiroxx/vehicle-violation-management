@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('系统设置')}"></head>
+<body class="vms-page">
+
+<div class="vms-panel">
+  <h3>修改密码</h3>
+  <form class="vms-form" id="pwd-form" style="padding:6px 0 0" onsubmit="return false">
+    <div class="row"><label class="req">原密码</label><div class="ctl"><input type="password" name="oldPassword" class="layui-input" data-required maxlength="40" autocomplete="current-password"></div></div>
+    <div class="row"><label class="req">新密码</label><div class="ctl"><input type="password" name="newPassword" class="layui-input" data-required maxlength="40" autocomplete="new-password" placeholder="6 到 40 位"></div></div>
+    <div class="row"><label class="req">确认新密码</label><div class="ctl"><input type="password" name="confirm" class="layui-input" data-required maxlength="40" autocomplete="new-password"></div></div>
+    <div class="row"><label></label><div class="ctl actions" style="text-align:left">
+      <button type="button" id="btn-pwd" class="layui-btn">立即提交</button>
+    </div></div>
+  </form>
+</div>
+
+<div class="vms-panel">
+  <h3>系统信息</h3>
+  <div class="vms-info">
+    <div class="row" th:each="entry : ${info}"><span th:text="${entry.key}">项目</span><span th:text="${entry.value}">值</span></div>
+  </div>
+</div>
+
+<script src="/js/vms.js"></script>
+<script th:inline="none">
+  layui.use(['layer'], function (layer) {
+    document.getElementById('btn-pwd').addEventListener('click', function () {
+      var form = document.getElementById('pwd-form');
+      var message = VMS.checkRequired(form);
+      if (message) { layer.msg(message, { icon: 2 }); return; }
+      var f = VMS.values(form);
+      if (f.newPassword !== f.confirm) { layer.msg('两次输入的新密码不一致', { icon: 2 }); return; }
+      VMS.req('/api/settings/password', { method: 'POST', body: { oldPassword: f.oldPassword, newPassword: f.newPassword } })
+        .then(function () {
+          layer.msg('密码已修改，请重新登录', { icon: 1, time: 1800 });
+          window.setTimeout(function () { top.location.href = '/logout'; }, 1800);
+        })
+        .catch(function (e) { layer.msg(e.message, { icon: 2, time: 2500 }); });
+    });
+  });
+</script>
+</body>
+</html>
